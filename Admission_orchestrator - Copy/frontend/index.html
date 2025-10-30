@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admission Orchestrator</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; margin: 0; padding: 0; }
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+        h1 { margin: 0 0 12px; }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: 600; }
+        input, select, textarea { padding: 10px; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); }
+        textarea { min-height: 88px; grid-column: 1 / -1; }
+        .actions { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; }
+        button { padding: 10px 16px; border-radius: 8px; border: 0; background: #2563eb; color: white; font-weight: 600; cursor: pointer; }
+        button.secondary { background: #64748b; }
+        pre { background: rgba(0,0,0,.06); padding: 12px; border-radius: 8px; overflow: auto; }
+        .result { margin-top: 24px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #e2e8f0; font-size: 12px; }
+    </style>
+    <script>
+        async function submitForm(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = Object.fromEntries(new FormData(form));
+
+            try {
+                const payload = {
+                    applicant: {
+                        name: data.name,
+                        email: data.email,
+                        program: data.program,
+                        gpa: parseFloat(data.gpa || "0"),
+                        ielts: parseFloat(data.ielts || "0"),
+                        extras: { prereqs: (data.prereqs || "").split(",").map(s => s.trim()).filter(Boolean) }
+                    },
+                    documents: {
+                        transcript: data.transcript,
+                        id_proof: data.id_proof,
+                        recommendation: data.recommendation
+                    }
+                };
+
+                const res = await fetch('/orchestrate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                document.getElementById('output').textContent = JSON.stringify(json, null, 2);
+                document.getElementById('status').textContent = 'Completed';
+            } catch (e) {
+                document.getElementById('output').textContent = String(e);
+                document.getElementById('status').textContent = 'Error';
+            }
+        }
+
+        async function runDemo() {
+            const res = await fetch('/demo');
+            const json = await res.json();
+            document.getElementById('output').textContent = JSON.stringify(json, null, 2);
+            document.getElementById('status').textContent = 'Completed (Demo)';
+        }
+
+        async function submitIntake(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = Object.fromEntries(new FormData(form));
+            try {
+                const payload = {
+                    name: data.name,
+                    email: data.email,
+                    program: data.program,
+                    gpa: parseFloat(data.gpa || '0'),
+                    ielts: parseFloat(data.ielts || '0'),
+                    extras: { prereqs: (data.prereqs || '').split(',').map(s=>s.trim()).filter(Boolean) }
+                };
+                const res = await fetch('/intake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const json = await res.json();
+                document.getElementById('output').textContent = JSON.stringify(json, null, 2);
+                document.getElementById('status').textContent = 'Intake Stored';
+            } catch (e) {
+                document.getElementById('output').textContent = String(e);
+                document.getElementById('status').textContent = 'Error';
+            }
+        }
+
+        async function submitUpload(event) {
+            event.preventDefault();
+            const form = document.getElementById('uploadForm');
+            const fd = new FormData(form);
+            try {
+                const res = await fetch('/orchestrate-upload', { method: 'POST', body: fd });
+                const json = await res.json();
+                document.getElementById('output').textContent = JSON.stringify(json, null, 2);
+                document.getElementById('status').textContent = 'Completed (Upload)';
+            } catch (e) {
+                document.getElementById('output').textContent = String(e);
+                document.getElementById('status').textContent = 'Error';
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Admission Orchestrator</h1>
+        <p>Two-step flow: 1) Intake stores student details. 2) Verify uploads documents and checks against stored data.</p>
+
+        <h2>1) Intake – Store Student Details</h2>
+        <form onsubmit="submitIntake(event)">
+            <div class="field">
+                <label for="name">Name</label>
+                <input id="name" name="name" placeholder="Alex Johnson" required />
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" placeholder="alex@example.com" required />
+            </div>
+
+            <div class="field">
+                <label for="program">Program</label>
+                <select id="program" name="program">
+                    <option value="CS_MASTERS">CS_MASTERS</option>
+                    <option value="MBA">MBA</option>
+                    <option value="GENERAL">GENERAL</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="gpa">GPA</label>
+                <input id="gpa" name="gpa" type="number" step="0.01" min="0" max="4" placeholder="3.4" />
+            </div>
+
+            <div class="field">
+                <label for="ielts">IELTS</label>
+                <input id="ielts" name="ielts" type="number" step="0.5" min="0" max="9" placeholder="7.0" />
+            </div>
+            <div class="field">
+                <label for="prereqs">Prereqs (comma-separated)</label>
+                <input id="prereqs" name="prereqs" placeholder="DSA, Algorithms" />
+            </div>
+
+            <div class="field" style="grid-column: 1 / -1;">
+                <label>Documents (paste text or summary)</label>
+            </div>
+            <div class="field">
+                <label for="transcript">Transcript</label>
+                <textarea id="transcript" name="transcript" placeholder="Official Transcript for Alex Johnson\nGPA: 3.4\nCourses: ..."></textarea>
+            </div>
+            <div class="field">
+                <label for="id_proof">ID Proof</label>
+                <textarea id="id_proof" name="id_proof" placeholder="ID: Alex Johnson, Passport XXXX0000"></textarea>
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+                <label for="recommendation">Recommendation</label>
+                <textarea id="recommendation" name="recommendation" placeholder="Recommendation letter text..."></textarea>
+            </div>
+
+            <div class="actions">
+                <button type="submit">Run Workflow</button>
+                <button type="button" class="secondary" onclick="runDemo()">Run Demo</button>
+                <span class="badge" id="status">Idle</span>
+            </div>
+        </form>
+
+        <h2 style="margin-top:24px;">2) Verify – Upload Files (OCR)</h2>
+        <p>Provide the same Email used in Intake. Upload transcript, ID, and recommendation as PDF or images. We will OCR and verify against stored details.</p>
+        <form id="uploadForm" onsubmit="submitUpload(event)" enctype="multipart/form-data">
+            <div class="field" style="grid-column: 1 / -1;">
+                <label for="u_email">Email (must match Intake)</label>
+                <input id="u_email" name="email" type="email" placeholder="alex@example.com" required />
+            </div>
+            <!-- Only email and files needed for verify step -->
+
+            <div class="field" style="grid-column: 1 / -1;">
+                <label>Upload Documents</label>
+            </div>
+            <div class="field">
+                <label for="u_transcript">Transcript (PDF/Image)</label>
+                <input id="u_transcript" name="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg" />
+            </div>
+            <div class="field">
+                <label for="u_id_proof">ID Proof (PDF/Image)</label>
+                <input id="u_id_proof" name="id_proof" type="file" accept=".pdf,.png,.jpg,.jpeg" />
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+                <label for="u_recommendation">Recommendation (PDF/Image)</label>
+                <input id="u_recommendation" name="recommendation" type="file" accept=".pdf,.png,.jpg,.jpeg" />
+            </div>
+
+            <div class="actions">
+                <button type="submit">Verify Documents</button>
+                <span class="badge" id="status">Idle</span>
+            </div>
+        </form>
+
+        <div class="result">
+            <h3>Result</h3>
+            <pre id="output">{}</pre>
+        </div>
+    </div>
+</body>
+ </html>
+
+

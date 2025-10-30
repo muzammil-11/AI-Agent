@@ -1,0 +1,34 @@
+# =============================
+# requirements.txt
+# =============================
+# Core
+langchain>=0.2.10
+langgraph>=0.2.3
+python-dotenv>=1.0.1
+pydantic>=2.8.2
+fastapi>=0.112.0
+uvicorn>=0.30.0
+requests>=2.32.3
+python-multipart>=0.0.9
+
+
+# Data & utils
+pandas>=2.2.2
+sqlalchemy>=2.0.32
+
+
+# OCR (Phase 3)
+pytesseract>=0.3.13
+opencv-python>=4.10.0.84
+pdf2image>=1.17.0
+Pillow>=10.4.0
+
+
+# PDF generation (Offer Letters)
+reportlab>=4.2.2
+
+
+# Google APIs (Phase 5)
+google-api-python-client>=2.147.0
+google-auth>=2.33.0
+google-auth-oauthlib>=1.2.1
